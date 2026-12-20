@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<title>MONO — Messages</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#080808;--panel:#111;--panel2:#171717;--line:#292929;--muted:#929292;--text:#f5f5f5;--white:#fff;--danger:#ff6565}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.app{height:100dvh;display:grid;grid-template-columns:310px 1fr;max-width:1500px;margin:auto;background:#0b0b0b}.sidebar{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}.brand{height:76px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand strong{font-size:20px;letter-spacing:5px}.brand span{font-size:10px;color:var(--muted);letter-spacing:2px}.account{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px}.avatar{width:38px;height:38px;border-radius:50%;background:#f1f1f1;color:#111;display:grid;place-items:center;font-weight:800;flex:none}.account-info{min-width:0;flex:1}.account-info b,.account-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-info small{color:var(--muted)}.iconbtn{border:1px solid var(--line);background:transparent;color:#eee;border-radius:10px;width:36px;height:36px}.search-wrap{padding:14px 16px 8px}.field{width:100%;background:#151515;border:1px solid #303030;color:#fff;border-radius:11px;padding:11px 12px;outline:none}.field:focus{border-color:#777}.section-label{padding:12px 18px 8px;color:#777;font-size:10px;letter-spacing:2px;text-transform:uppercase}.conversation-list{overflow:auto;flex:1;padding:0 8px 12px}.conversation{width:100%;display:flex;align-items:center;gap:11px;padding:11px 10px;border:0;background:transparent;color:#fff;text-align:left;border-radius:12px}.conversation:hover,.conversation.active{background:#1b1b1b}.conversation .meta{min-width:0;flex:1}.conversation b,.conversation small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.conversation small{color:#888;margin-top:3px}.dot{width:7px;height:7px;border-radius:50%;background:#fff;display:inline-block}.sidebar-bottom{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px}.btn{border:1px solid #444;background:#f4f4f4;color:#080808;padding:10px 14px;border-radius:10px;font-weight:700}.btn:hover{background:#dcdcdc}.btn.secondary{background:#171717;color:#eee;border-color:#333}.btn.ghost{background:transparent;color:#ddd;border-color:#333}.btn:disabled{opacity:.45;cursor:not-allowed}.main{min-width:0;display:flex;flex-direction:column;min-height:0}.empty{margin:auto;text-align:center;max-width:360px;padding:28px}.empty-mark{font-size:42px;letter-spacing:8px;margin-bottom:14px}.chat-header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 22px;gap:12px}.chat-header .who{flex:1;min-width:0}.chat-header b,.chat-header small{display:block}.chat-header small{color:var(--muted)}.messages{flex:1;overflow:auto;padding:24px clamp(14px,4vw,54px);display:flex;flex-direction:column;gap:12px}.day{text-align:center;color:#777;font-size:11px;margin:10px 0}.message-row{display:flex;flex-direction:column;max-width:min(72%,620px);align-self:flex-start;gap:4px}.message-row.mine{align-self:flex-end;align-items:flex-end}.bubble{background:#1a1a1a;border:1px solid #303030;border-radius:16px 16px 16px 5px;padding:10px 13px;white-space:pre-wrap;overflow-wrap:anywhere}.mine .bubble{background:#f0f0f0;color:#111;border-color:#f0f0f0;border-radius:16px 16px 5px 16px}.msg-time{font-size:10px;color:#777;padding:0 4px}.bubble img{display:block;max-width:min(100%,360px);max-height:340px;object-fit:contain;border-radius:10px;cursor:zoom-in}.audio-player{width:min(280px,65vw);height:38px}.video-player{display:block;width:min(100%,420px);max-height:340px;border-radius:10px;background:#000}.composer-area{border-top:1px solid var(--line);padding:14px clamp(12px,3vw,34px) max(14px,env(safe-area-inset-bottom));}.reply-preview{font-size:12px;color:#aaa;margin-bottom:8px}.composer{display:flex;align-items:flex-end;gap:8px}.composer textarea{resize:none;max-height:140px;min-height:44px;flex:1;background:#171717;border:1px solid #333;color:#fff;border-radius:13px;padding:12px;outline:none}.composer textarea:focus{border-color:#777}.attach{height:44px;min-width:44px;border-radius:12px;border:1px solid #333;background:#171717;color:#eee;font-size:19px}.send{height:44px;min-width:76px}.recording{color:#ff7777;font-size:12px;padding:8px 2px}.auth-screen{min-height:100dvh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 0%,#222 0%,#080808 55%)}.auth-card{width:min(420px,100%);border:1px solid #333;background:#101010;padding:30px;border-radius:20px;box-shadow:0 25px 90px #000}.auth-card h1{letter-spacing:6px;margin:0 0 6px}.auth-card p{color:#999;margin:0 0 24px}.auth-card label{display:block;font-size:12px;color:#aaa;margin:14px 0 6px}.auth-card .btn{width:100%;margin-top:18px}.auth-switch{text-align:center;margin-top:16px;color:#aaa}.linkbtn{border:0;background:none;color:#fff;text-decoration:underline}.notice{margin-top:12px;color:#bbb;font-size:12px;min-height:18px}.modal-backdrop{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:18px;z-index:5}.modal{width:min(430px,100%);background:#111;border:1px solid #383838;border-radius:18px;padding:22px}.modal h2{margin:0 0 8px}.modal .field{margin:10px 0}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#eee;color:#111;padding:10px 16px;border-radius:30px;z-index:10;box-shadow:0 8px 30px #0008}.mobile-back{display:none}.access-card{text-align:center}.access-mark{font-size:34px;letter-spacing:7px;margin-bottom:8px;color:#fff}.access-card h1{margin-bottom:7px}.access-card p{margin-bottom:25px}.access-card label{text-align:left}.access-input{text-align:center;font-size:26px;letter-spacing:14px;font-weight:700;padding:15px 12px}.access-card .btn{margin-top:16px}.access-card .notice{min-height:20px}
+@media(max-width:720px){.app{grid-template-columns:1fr}.sidebar{display:flex}.main{display:none}.app.chat-open .sidebar{display:none}.app.chat-open .main{display:flex}.brand{height:64px}.chat-header{height:64px;padding:0 12px}.mobile-back{display:inline-block}.messages{padding:16px 12px}.message-row{max-width:88%}.composer-area{padding:10px 9px max(10px,env(safe-area-inset-bottom))}.send{min-width:58px;padding:8px}.sidebar-bottom{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+<div id="access-gate" class="auth-screen">
+  <div class="auth-card access-card">
+    <div class="access-mark">M.</div>
+    <h1>MONO</h1>
+    <p>Enter your 4-digit access code to continue.</p>
+    <label for="access-code">Access code</label>
+    <input id="access-code" class="field access-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">
+    <button id="access-submit" class="btn">Continue</button>
+    <div id="access-note" class="notice" aria-live="polite"></div>
+  </div>
+</div>
+<div id="auth" class="auth-screen hidden">
+  <div class="auth-card">
+    <h1>MONO</h1><p>Private conversations. Nothing extra.</p>
+    <div id="auth-form">
+      <label for="email">Username</label><input id="email" class="field" type="text" autocomplete="username" maxlength="24" placeholder="yourname">
+      <label for="password">Password</label><input id="password" class="field" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+      <button id="auth-submit" class="btn">Sign in</button>
+      <div class="auth-switch"><span id="auth-switch-text">New here?</span> <button class="linkbtn" id="auth-switch">Create an account</button></div>
+      <div id="auth-note" class="notice"></div>
+    </div>
+    <div class="notice">No email address is needed. Choose a username and password. Your username is used as your login.</div>
+  </div>
+</div>
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand"><div><strong>MONO</strong><div><span>MESSAGES</span></div></div><button id="new-chat" class="iconbtn" title="New conversation">＋</button></div>
+    <div class="account"><div class="avatar" id="my-avatar">?</div><div class="account-info"><b id="my-name">Loading</b><small>Signed in</small></div><button id="signout" class="iconbtn" title="Sign out">↗</button></div>
+    <div class="search-wrap"><input id="conversation-search" class="field" placeholder="Search conversations"></div>
+    <div class="section-label">Messages</div><div id="conversation-list" class="conversation-list"></div>
+    <div class="sidebar-bottom"><button id="new-chat-bottom" class="btn secondary" style="flex:1">＋ New message</button></div>
+  </aside>
+  <main class="main">
+    <div id="no-chat" class="empty"><div class="empty-mark">M.</div><h2>Your messages, in one place.</h2><p class="muted">Choose a conversation or start a new one.</p><button id="start-chat" class="btn">Start a conversation</button></div>
+    <div id="chat-view" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1">
+      <header class="chat-header"><button id="mobile-back" class="iconbtn mobile-back">←</button><div class="avatar" id="chat-avatar">?</div><div class="who"><b id="chat-name">Conversation</b><small id="chat-status">Private conversation</small></div></header>
+      <div id="messages" class="messages"></div>
+      <div class="composer-area">
+        <div id="recording-state" class="recording hidden">● Recording voice message… <span id="record-time">0:00</span> <button id="cancel-record" class="linkbtn">Cancel</button></div>
+        <div class="composer">
+          <input id="image-input" type="file" accept="image/*" capture="environment" class="hidden">
+          <input id="video-input" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden">
+          <button id="attach-image" class="attach" title="Send image">＋</button>
+          <button id="attach-video" class="attach" title="Send video">▣</button>
+          <button id="record-button" class="attach" title="Record voice message">◉</button>
+          <textarea id="message-input" rows="1" placeholder="Write a message…"></textarea>
+          <button id="send-button" class="btn send">Send</button>
+        </div>
+        <div class="small muted" style="margin:7px 3px 0">Images and voice recordings are uploaded to your private Supabase storage.</div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="modal-root"></div><div id="toast-root"></div>
+<script>
+(() => {
+  // 1) Paste your Supabase project URL and anon/public key below.
+  const SUPABASE_URL = "https://zdvjedwxfsevmaxorbvg.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_PEhF7UrGvL1_UjMN7kD-kw_So-fUQQk";
+  const ACCESS_CODE = "4235"; // Front-end gate only; see note below.
+  const IMAGE_BUCKET = "chat-images";
+  const VOICE_BUCKET = "chat-voice";
+  const $ = id => document.getElementById(id);
+  const supabaseReady = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.includes("YOUR_");
+  let db = null, user = null, profile = null, activeConversation = null;
+  let conversations = [], participants = [], messageChannel = null, presenceChannel = null;
+  let authMode = "signin", mediaRecorder = null, recordedChunks = [], recordStarted = 0, recordTimer = null, recordStream = null;
+  const onlineUsers = new Set();
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const initials = s => (s || "?").trim().slice(0,1).toUpperCase();
+  function toast(msg){$("toast-root").innerHTML=`<div class="toast">${esc(msg)}</div>`;setTimeout(()=>$("toast-root").innerHTML="",2800)}
+  function setAuthNote(msg){$("auth-note").textContent=msg}
+  function showAuth(){ $("auth").classList.remove("hidden"); $("app").classList.add("hidden"); }
+  function showApp(){ $("auth").classList.add("hidden"); $("app").classList.remove("hidden"); }
+  function setAuthMode(mode){authMode=mode;const signup=mode==="signup";$("auth-submit").textContent=signup?"Create account":"Sign in";$("auth-switch-text").textContent=signup?"Already have an account?":"New here?";$("auth-switch").textContent=signup?"Sign in":"Create an account";$("password").autocomplete=signup?"new-password":"current-password";$("email").placeholder=signup?"Choose a username":"yourname";$("email").autocomplete=signup?"username":"username";setAuthNote("")}
+  function showModal(title, body){$("modal-root").innerHTML=`<div class="modal-backdrop"><div class="modal"><h2>${esc(title)}</h2>${body}<div class="modal-actions"><button class="btn secondary" id="modal-cancel">Cancel</button><button class="btn" id="modal-ok">Continue</button></div></div></div>`;return new Promise(resolve=>{$("modal-ok").onclick=()=>{const value=$("new-username")?.value?.trim()||null;resolve(value);$("modal-root").innerHTML=""};$("modal-cancel").onclick=()=>{resolve(null);$("modal-root").innerHTML=""}})}
+  async function start(){
+    if(!supabaseReady){setAuthNote("Setup required: add your Supabase URL and anon key near the top of the script.");return}
+    db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    const {data:{session}}=await db.auth.getSession();
+    if(session) await enterApp(session.user);
+    db.auth.onAuthStateChange(async(_event,session)=>{if(session && !user) await enterApp(session.user);else if(!session && user) resetApp()});
+  }
+  async function enterApp(authUser){
+    user=authUser;
+    const {data,error}=await db.from("profiles").select("*").eq("id",user.id).single();
+    if(error){toast("Could not load profile: "+error.message);return}
+    profile=data; $("my-name").textContent=profile.username; $("my-avatar").textContent=initials(profile.username);
+    showApp(); await loadConversations(); subscribePresence();
+  }
+  function resetApp(){user=null;profile=null;activeConversation=null;conversations=[];onlineUsers.clear();if(messageChannel)db.removeChannel(messageChannel);if(presenceChannel)db.removeChannel(presenceChannel);$("app").classList.remove("chat-open");showAuth()}
+  async function loadConversations(){
+    const {data:parts,error}=await db.from("conversation_participants").select("conversation_id,last_read_at").eq("user_id",user.id);
+    if(error){toast(error.message);return}
+    const ids=(parts||[]).map(p=>p.conversation_id);participants=parts||[];
+    if(!ids.length){conversations=[];renderConversations();return}
+    const {data:rows,error:e}=await db.from("conversations").select("id,created_at,conversation_participants(user_id,profiles(id,username))").in("id",ids).order("created_at",{ascending:false});
+    if(e){toast(e.message);return}
+    conversations=(rows||[]).map(c=>{const other=(c.conversation_participants||[]).map(p=>p.profiles).find(p=>p&&p.id!==user.id);return {...c,other}}).filter(c=>c.other);
+    renderConversations();
+  }
+  function renderConversations(){
+    const q=$("conversation-search").value.toLowerCase();
+    const list=conversations.filter(c=>(c.other?.username||"").toLowerCase().includes(q));
+    $("conversation-list").innerHTML=list.length?list.map(c=>`<button class="conversation ${activeConversation?.id===c.id?"active":""}" data-id="${c.id}"><div class="avatar">${esc(initials(c.other.username))}</div><div class="meta"><b>${esc(c.other.username)}</b><small>${onlineUsers.has(c.other.id)?"● Online":"Private conversation"}</small></div>${activeConversation?.id===c.id?'<span class="dot"></span>':""}</button>`).join(""):'<div class="muted small" style="padding:18px">No conversations yet.</div>';
+    $("conversation-list").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>openConversation(b.dataset.id));
+  }
+  async function openConversation(id){
+    const conv=conversations.find(c=>c.id===id);if(!conv)return;
+    activeConversation=conv;$("app").classList.add("chat-open");$("no-chat").classList.add("hidden");$("chat-view").classList.remove("hidden");
+    $("chat-name").textContent=conv.other.username;$("chat-avatar").textContent=initials(conv.other.username);updateChatStatus();renderConversations();
+    if(messageChannel)await db.removeChannel(messageChannel);
+    await loadMessages();
+    messageChannel=db.channel("messages-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+id},payload=>{appendMessage(payload.new);markRead()}).on("postgres_changes",{event:"INSERT",schema:"public",table:"video_attachments",filter:"conversation_id=eq."+id},payload=>{renderVideoAttachment(payload.new)}).subscribe();
+    await markRead();
+  }
+  function updateChatStatus(){$("chat-status").textContent=onlineUsers.has(activeConversation?.other?.id)?"● Online":"Private conversation"}
+  async function loadMessages(){
+    const {data,error}=await db.from("messages").select("*").eq("conversation_id",activeConversation.id).order("created_at",{ascending:true}).limit(300);
+    if(error){toast(error.message);return}
+    $("messages").innerHTML="";(data||[]).forEach(appendMessage);scrollMessages();
+  }
+  async function appendMessage(m){
+    if(!$("chat-view")||!activeConversation||m.conversation_id!==activeConversation.id)return;
+    if($("messages").querySelector(`[data-message-id="${m.id}"]`))return;
+    const mine=m.sender_id===user.id, time=new Date(m.created_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+    let content="";
+    if(m.kind==="image"&&m.file_path){
+      const {data,error}=await db.storage.from(IMAGE_BUCKET).createSignedUrl(m.file_path,3600);
+      if(error){content='<span class="muted small">Image unavailable</span>'}
+      else {const url=data.signedUrl;content=`<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Image attachment" loading="lazy"></a>`}
+    } else if(m.kind==="voice"&&m.file_path){
+      const {data,error}=await db.storage.from(VOICE_BUCKET).createSignedUrl(m.file_path,3600);
+      content=error?'<span class="muted small">Voice message unavailable</span>':`<audio class="audio-player" controls preload="metadata" src="${esc(data.signedUrl)}"></audio>`;
+    } else if(m.kind==="video"){
+      content='<span class="muted small">Loading private video…</span>';
+    } else content=esc(m.body||"");
+    const row=document.createElement("div");row.className="message-row"+(mine?" mine":"");row.dataset.messageId=m.id;
+    row.innerHTML=`<div class="bubble">${content}</div><div class="msg-time">${time}${mine?" · You":""}</div>`;
+    $("messages").appendChild(row);scrollMessages();
+    if(m.kind==="video")loadVideoAttachment(m.id);
+  }
+  function scrollMessages(){$("messages").scrollTop=$("messages").scrollHeight}
+  function renderVideoAttachment(videoRow){
+    const messageRow=$("messages").querySelector(`[data-message-id="${videoRow.message_id}"]`);
+    if(!messageRow)return;
+    const bubble=messageRow.querySelector(".bubble");
+    if(!bubble)return;
+    const video=document.createElement("video");
+    video.className="video-player";
+    video.controls=true;
+    video.playsInline=true;
+    video.preload="metadata";
+    video.setAttribute("aria-label","Private video message");
+    video.src=`data:${videoRow.mime_type};base64,${videoRow.video_data}`;
+    bubble.replaceChildren(video);
+  }
+  async function loadVideoAttachment(messageId){
+    // The message row can arrive over realtime just before its video row is committed.
+    // Retry briefly rather than broadcasting the large Base64 payload over realtime.
+    for(let attempt=0;attempt<6;attempt++){
+      const {data,error}=await db.from("video_attachments").select("message_id,mime_type,video_data")
+        .eq("message_id",messageId).maybeSingle();
+      if(error){toast("Could not load private video: "+error.message);return}
+      if(data){renderVideoAttachment(data);return}
+      await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
+    }
+    toast("This private video is not available yet. Reopen the conversation to try again.");
+  }
+  async function sendVideo(file){
+    if(!activeConversation||!file)return;
+    if(!file.type.startsWith("video/")){toast("Choose a video file.");return}
+    const maxVideoSize=5*1024*1024;
+    if(file.size>maxVideoSize){toast("Videos must be 5 MB or smaller for direct database delivery.");return}
+    if(!["video/mp4","video/webm","video/quicktime"].includes(file.type)){
+      toast("Please choose an MP4, WebM, or MOV video.");return
+    }
+    const conversationId=activeConversation.id;
+    const reader=new FileReader();
+    reader.onerror=()=>toast("Could not read that video file.");
+    reader.onload=async()=>{
+      const dataUrl=String(reader.result||"");
+      const videoData=dataUrl.split(",")[1];
+      if(!videoData){toast("Could not prepare that video.");return}
+      $("attach-video").disabled=true;
+      toast("Sending private video…");
+      const {data:message,error:messageError}=await db.from("messages").insert({
+        conversation_id:conversationId,sender_id:user.id,kind:"video",body:""
+      }).select("id,conversation_id,sender_id,kind,body,created_at").single();
+      if(messageError){$("attach-video").disabled=false;toast("Could not create video message: "+messageError.message);return}
+      const {data:attachment,error:attachmentError}=await db.from("video_attachments").insert({
+        message_id:message.id,conversation_id:conversationId,sender_id:user.id,
+        mime_type:file.type, file_name:file.name.slice(0,180), video_data:videoData
+      }).select("message_id,mime_type,video_data").single();
+      $("attach-video").disabled=false;
+      if(attachmentError){
+        await db.from("messages").delete().eq("id",message.id);
+        toast("Video was not saved: "+attachmentError.message+" (check the MONO video SQL setup).");
+        return
+      }
+      appendMessage(message);
+      if(attachment)renderVideoAttachment(attachment);
+      toast("Private video sent.");
+    };
+    reader.readAsDataURL(file);
+  }
+  async function markRead(){if(!activeConversation)return;await db.from("conversation_participants").update({last_read_at:new Date().toISOString()}).eq("conversation_id",activeConversation.id).eq("user_id",user.id)}
+  async function sendText(){
+    const body=$("message-input").value.trim();if(!body||!activeConversation)return;
+    $("send-button").disabled=true;
+    const {error}=await db.from("messages").insert({conversation_id:activeConversation.id,sender_id:user.id,kind:"text",body});
+    $("send-button").disabled=false;if(error){toast("Message failed: "+error.message);return}
+    $("message-input").value="";$("message-input").style.height="44px";
+  }
+  async function uploadFile(file,kind){
+    if(!activeConversation||!file)return;
+    const isImage=kind==="image",max=isImage?8*1024*1024:12*1024*1024;
+    if(file.size>max){toast(isImage?"Image must be under 8 MB.":"Voice message must be under 12 MB.");return}
+    if(isImage&&!file.type.startsWith("image/")){toast("Choose an image file.");return}
+    const ext=(file.name?.split(".").pop()|| (isImage?"jpg":"webm")).toLowerCase().replace(/[^a-z0-9]/g,"")||"bin";
+    const bucket=isImage?IMAGE_BUCKET:VOICE_BUCKET,path=`${activeConversation.id}/${user.id}/${crypto.randomUUID()}.${ext}`;
+    toast("Uploading…");
+    const {error:upErr}=await db.storage.from(bucket).upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
+    if(upErr){toast("Upload failed: "+upErr.message);return}
+    const {error}=await db.from("messages").insert({conversation_id:activeConversation.id,sender_id:user.id,kind,file_path:path,body:""});
+    if(error){await db.storage.from(bucket).remove([path]);toast("Could not send attachment: "+error.message);return}
+    toast(isImage?"Image sent":"Voice message sent");
+  }
+  async function newConversation(){
+    const name=await showModal("Start a conversation",'<p class="muted small">Enter someone’s exact username.</p><input id="new-username" class="field" maxlength="24" placeholder="username">');
+    if(!name)return;
+    const {data,error}=await db.rpc("start_conversation",{target_username:name});
+    if(error){toast(error.message);return}
+    await loadConversations();const found=conversations.find(c=>c.id===data);if(found)openConversation(data);else{await loadConversations();openConversation(data)}
+  }
+  function subscribePresence(){
+    presenceChannel=db.channel("online-users",{config:{presence:{key:user.id}}}).on("presence",{event:"sync"},()=>{onlineUsers.clear();const state=presenceChannel.presenceState();Object.keys(state).forEach(k=>onlineUsers.add(k));renderConversations();updateChatStatus()}).subscribe(async status=>{if(status==="SUBSCRIBED")await presenceChannel.track({username:profile.username,online_at:new Date().toISOString()})});
+  }
+  async function beginRecording(){
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Voice recording is not supported in this browser.");return}
+    try{
+      recordStream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const options=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?{mimeType:"audio/webm;codecs=opus"}:{};
+      mediaRecorder=new MediaRecorder(recordStream,options);recordedChunks=[];
+      mediaRecorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};
+      mediaRecorder.onstop=async()=>{clearInterval(recordTimer);$("recording-state").classList.add("hidden");$("record-button").textContent="◉";recordStream?.getTracks().forEach(t=>t.stop());recordStream=null;
+        if(recordedChunks.length){const blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||"audio/webm"});await uploadFile(new File([blob],`voice-${Date.now()}.webm`,{type:blob.type}),"voice")}
+      };
+      mediaRecorder.start();recordStarted=Date.now();$("recording-state").classList.remove("hidden");$("record-button").textContent="■";
+      recordTimer=setInterval(()=>{const s=Math.floor((Date.now()-recordStarted)/1000);$("record-time").textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`},250);
+    }catch(e){toast("Microphone permission was not granted or is unavailable.")}
+  }
+  function stopRecording(){if(mediaRecorder&&mediaRecorder.state!=="inactive")mediaRecorder.stop()}
+  function unlockSite(){
+    const value=$("access-code").value.trim();
+    if(value!==ACCESS_CODE){$("access-note").textContent="That code is incorrect. Try again.";$("access-code").value="";$("access-code").focus();return}
+    $("access-gate").classList.add("hidden");
+    $("auth").classList.remove("hidden");
+    start();
+  }
+  $("access-submit").onclick=unlockSite;
+  $("access-code").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,4);$("access-note").textContent="";if(e.target.value.length===4)unlockSite()});
+  $("access-code").addEventListener("keydown",e=>{if(e.key==="Enter")unlockSite()});
+  $("auth-switch").onclick=()=>setAuthMode(authMode==="signin"?"signup":"signin");
+  $("auth-submit").onclick=async()=>{
+    if(!db){await start();if(!db)return}
+    const enteredName=$("email").value.trim().toLowerCase(),password=$("password").value,username=enteredName;
+    if(!enteredName||!password){setAuthNote("Enter your username and password.");return}
+    if(!/^[a-z0-9_]{3,24}$/.test(username)){setAuthNote("Username: 3–24 characters, letters, numbers or underscores.");return}
+    if(password.length<6){setAuthNote("Password must be at least 6 characters.");return}
+    // Supabase Auth's password flow requires an email/phone identifier.
+    // Use a deterministic internal alias so the user only enters a username.
+    const internalLogin = username + "@mono-login.invalid";
+    if(authMode==="signup"){
+      const {data,error}=await db.auth.signUp({email:internalLogin,password,options:{data:{username}}});
+      if(error){setAuthNote(error.message);return}
+      if(data.session)await enterApp(data.user);else setAuthNote("Account created. In Supabase, turn OFF email confirmation under Authentication → Providers → Email, then sign in.");
+    }else{const {data,error}=await db.auth.signInWithPassword({email:internalLogin,password});if(error){setAuthNote(error.message);return}await enterApp(data.user)}
+  };
+  $("signout").onclick=async()=>{await db.auth.signOut();resetApp()};
+  $("new-chat").onclick=$("new-chat-bottom").onclick=$("start-chat").onclick=newConversation;
+  $("send-button").onclick=sendText;
+  $("message-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendText()}});
+  $("message-input").addEventListener("input",e=>{e.target.style.height="44px";e.target.style.height=Math.min(e.target.scrollHeight,140)+"px"});
+  $("attach-image").onclick=()=>$("image-input").click();
+  $("image-input").onchange=async e=>{const f=e.target.files?.[0];if(f)await uploadFile(f,"image");e.target.value=""};
+  $("attach-video").onclick=()=>$("video-input").click();
+  $("video-input").onchange=async e=>{const f=e.target.files?.[0];if(f)await sendVideo(f);e.target.value=""};
+  $("record-button").onclick=()=>mediaRecorder&&mediaRecorder.state==="recording"?stopRecording():beginRecording();
+  $("cancel-record").onclick=()=>{if(mediaRecorder&&mediaRecorder.state!=="inactive"){mediaRecorder.onstop=()=>{clearInterval(recordTimer);$("recording-state").classList.add("hidden");$("record-button").textContent="◉";recordStream?.getTracks().forEach(t=>t.stop());recordStream=null};mediaRecorder.stop()}};
+  $("conversation-search").oninput=renderConversations;
+  $("mobile-back").onclick=()=>{$("app").classList.remove("chat-open")};
+  setAuthMode("signin");
+  $("access-code").focus();
+})();
+</script>
+</body>
+</html>
