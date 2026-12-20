@@ -61,7 +61,7 @@
           <textarea id="message-input" rows="1" placeholder="Write a message…"></textarea>
           <button id="send-button" class="btn send">Send</button>
         </div>
-        <div class="small muted" style="margin:7px 3px 0">Images and voice recordings are uploaded to your private Supabase storage.</div>
+        <div class="small muted" style="margin:7px 3px 0">Private uploads: photos up to 20 MB · videos up to 100 MB · voice up to 10 MB.</div>
       </div>
     </div>
   </main>
@@ -75,6 +75,7 @@
   const ACCESS_CODE = "4235"; // Front-end gate only; see note below.
   const IMAGE_BUCKET = "chat-images";
   const VOICE_BUCKET = "chat-voice";
+  const VIDEO_BUCKET = "chat-videos";
   const $ = id => document.getElementById(id);
   const supabaseReady = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.includes("YOUR_");
   let db = null, user = null, profile = null, activeConversation = null;
@@ -126,7 +127,7 @@
     $("chat-name").textContent=conv.other.username;$("chat-avatar").textContent=initials(conv.other.username);updateChatStatus();renderConversations();
     if(messageChannel)await db.removeChannel(messageChannel);
     await loadMessages();
-    messageChannel=db.channel("messages-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+id},payload=>{appendMessage(payload.new);markRead()}).on("postgres_changes",{event:"INSERT",schema:"public",table:"video_attachments",filter:"conversation_id=eq."+id},payload=>{renderVideoAttachment(payload.new)}).subscribe();
+    messageChannel=db.channel("messages-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+id},payload=>{appendMessage(payload.new);markRead()}).subscribe();
     await markRead();
   }
   function updateChatStatus(){$("chat-status").textContent=onlineUsers.has(activeConversation?.other?.id)?"● Online":"Private conversation"}
@@ -147,77 +148,36 @@
     } else if(m.kind==="voice"&&m.file_path){
       const {data,error}=await db.storage.from(VOICE_BUCKET).createSignedUrl(m.file_path,3600);
       content=error?'<span class="muted small">Voice message unavailable</span>':`<audio class="audio-player" controls preload="metadata" src="${esc(data.signedUrl)}"></audio>`;
-    } else if(m.kind==="video"){
-      content='<span class="muted small">Loading private video…</span>';
+    } else if(m.kind==="video"&&m.file_path){
+      const {data,error}=await db.storage.from(VIDEO_BUCKET).createSignedUrl(m.file_path,3600);
+      content=error?'<span class="muted small">Video unavailable</span>':`<video class="video-player" controls playsinline preload="metadata" src="${esc(data.signedUrl)}"></video>`;
     } else content=esc(m.body||"");
     const row=document.createElement("div");row.className="message-row"+(mine?" mine":"");row.dataset.messageId=m.id;
     row.innerHTML=`<div class="bubble">${content}</div><div class="msg-time">${time}${mine?" · You":""}</div>`;
     $("messages").appendChild(row);scrollMessages();
-    if(m.kind==="video")loadVideoAttachment(m.id);
   }
   function scrollMessages(){$("messages").scrollTop=$("messages").scrollHeight}
-  function renderVideoAttachment(videoRow){
-    const messageRow=$("messages").querySelector(`[data-message-id="${videoRow.message_id}"]`);
-    if(!messageRow)return;
-    const bubble=messageRow.querySelector(".bubble");
-    if(!bubble)return;
-    const video=document.createElement("video");
-    video.className="video-player";
-    video.controls=true;
-    video.playsInline=true;
-    video.preload="metadata";
-    video.setAttribute("aria-label","Private video message");
-    video.src=`data:${videoRow.mime_type};base64,${videoRow.video_data}`;
-    bubble.replaceChildren(video);
-  }
-  async function loadVideoAttachment(messageId){
-    // The message row can arrive over realtime just before its video row is committed.
-    // Retry briefly rather than broadcasting the large Base64 payload over realtime.
-    for(let attempt=0;attempt<6;attempt++){
-      const {data,error}=await db.from("video_attachments").select("message_id,mime_type,video_data")
-        .eq("message_id",messageId).maybeSingle();
-      if(error){toast("Could not load private video: "+error.message);return}
-      if(data){renderVideoAttachment(data);return}
-      await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
-    }
-    toast("This private video is not available yet. Reopen the conversation to try again.");
-  }
   async function sendVideo(file){
     if(!activeConversation||!file)return;
-    if(!file.type.startsWith("video/")){toast("Choose a video file.");return}
-    const maxVideoSize=5*1024*1024;
-    if(file.size>maxVideoSize){toast("Videos must be 5 MB or smaller for direct database delivery.");return}
     if(!["video/mp4","video/webm","video/quicktime"].includes(file.type)){
-      toast("Please choose an MP4, WebM, or MOV video.");return
+      toast("Please choose an MP4, WebM, or MOV video.");return;
     }
+    const maxVideoSize=100*1024*1024;
+    if(file.size>maxVideoSize){toast("Videos must be 100 MB or smaller.");return;}
     const conversationId=activeConversation.id;
-    const reader=new FileReader();
-    reader.onerror=()=>toast("Could not read that video file.");
-    reader.onload=async()=>{
-      const dataUrl=String(reader.result||"");
-      const videoData=dataUrl.split(",")[1];
-      if(!videoData){toast("Could not prepare that video.");return}
-      $("attach-video").disabled=true;
-      toast("Sending private video…");
-      const {data:message,error:messageError}=await db.from("messages").insert({
-        conversation_id:conversationId,sender_id:user.id,kind:"video",body:""
-      }).select("id,conversation_id,sender_id,kind,body,created_at").single();
-      if(messageError){$("attach-video").disabled=false;toast("Could not create video message: "+messageError.message);return}
-      const {data:attachment,error:attachmentError}=await db.from("video_attachments").insert({
-        message_id:message.id,conversation_id:conversationId,sender_id:user.id,
-        mime_type:file.type, file_name:file.name.slice(0,180), video_data:videoData
-      }).select("message_id,mime_type,video_data").single();
-      $("attach-video").disabled=false;
-      if(attachmentError){
-        await db.from("messages").delete().eq("id",message.id);
-        toast("Video was not saved: "+attachmentError.message+" (check the MONO video SQL setup).");
-        return
-      }
-      appendMessage(message);
-      if(attachment)renderVideoAttachment(attachment);
-      toast("Private video sent.");
-    };
-    reader.readAsDataURL(file);
+    const ext=(file.name?.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4";
+    const path=`${conversationId}/${user.id}/${crypto.randomUUID()}.${ext}`;
+    $("attach-video").disabled=true;
+    toast("Uploading private video…");
+    const {error:uploadError}=await db.storage.from(VIDEO_BUCKET).upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError){$("attach-video").disabled=false;toast("Video upload failed: "+uploadError.message);return;}
+    const {data:message,error:messageError}=await db.from("messages").insert({
+      conversation_id:conversationId,sender_id:user.id,kind:"video",file_path:path,body:""
+    }).select("id,conversation_id,sender_id,kind,body,file_path,created_at").single();
+    $("attach-video").disabled=false;
+    if(messageError){await db.storage.from(VIDEO_BUCKET).remove([path]);toast("Could not send video: "+messageError.message);return;}
+    appendMessage(message);
+    toast("Private video sent.");
   }
   async function markRead(){if(!activeConversation)return;await db.from("conversation_participants").update({last_read_at:new Date().toISOString()}).eq("conversation_id",activeConversation.id).eq("user_id",user.id)}
   async function sendText(){
@@ -229,8 +189,8 @@
   }
   async function uploadFile(file,kind){
     if(!activeConversation||!file)return;
-    const isImage=kind==="image",max=isImage?8*1024*1024:12*1024*1024;
-    if(file.size>max){toast(isImage?"Image must be under 8 MB.":"Voice message must be under 12 MB.");return}
+    const isImage=kind==="image",max=isImage?20*1024*1024:10*1024*1024;
+    if(file.size>max){toast(isImage?"Images must be 20 MB or smaller.":"Voice messages must be 10 MB or smaller.");return}
     if(isImage&&!file.type.startsWith("image/")){toast("Choose an image file.");return}
     const ext=(file.name?.split(".").pop()|| (isImage?"jpg":"webm")).toLowerCase().replace(/[^a-z0-9]/g,"")||"bin";
     const bucket=isImage?IMAGE_BUCKET:VOICE_BUCKET,path=`${activeConversation.id}/${user.id}/${crypto.randomUUID()}.${ext}`;
